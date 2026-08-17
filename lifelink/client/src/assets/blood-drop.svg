@@ -1,0 +1,11 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .blood-drop { fill: #DC2626; }
+      .highlight { fill: #FFFFFF; opacity: 0.3; }
+    </style>
+  </defs>
+  <circle cx="100" cy="100" r="100" fill="#EF4444"/>
+  <path class="blood-drop" d="M 100 30 C 85 50, 70 70, 70 90 C 70 110, 83 125, 100 125 C 117 125, 130 110, 130 90 C 130 70, 115 50, 100 30 Z" />
+  <path class="highlight" d="M 85 50 Q 90 60, 90 75 C 90 85, 85 95, 75 95 C 65 95, 60 85, 60 75 C 60 60, 70 45, 85 50 Z" />
+</svg>
