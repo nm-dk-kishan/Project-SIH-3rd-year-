@@ -9,9 +9,64 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { setCredentials } from '../store/slices/authSlice';
+
+type RegisterForm = {
+  name: string;
+  email: string;
+  password: string;
+  role: string;
+  phone: string;
+  bloodGroup: string;
+  city: string;
+};
 
 export default function RegisterPage() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [form, setForm] = useState<RegisterForm>({
+    name: '', email: '', password: '', role: 'patient', phone: '', bloodGroup: '', city: '',
+  });
+  const [agreed, setAgreed] = useState(false);
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const updateField = (field: keyof RegisterForm, value: string) => {
+    setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError('');
+
+    if (!agreed) {
+      setError('Please agree to the LifeLink terms to continue.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...form, bloodGroup: undefined }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) throw new Error(result.message || 'Unable to create your account.');
+      dispatch(setCredentials(result.data));
+      navigate('/dashboard');
+    } catch (submissionError) {
+      setError(submissionError instanceof Error ? submissionError.message : 'Unable to create your account.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#f5f6f8]">
 
@@ -158,7 +213,7 @@ export default function RegisterPage() {
             </div>
 
             {/* Form */}
-            <form className="space-y-4">
+            <form className="space-y-4" onSubmit={handleSubmit}>
 
               {/* Name + Role */}
               <div className="grid gap-4 sm:grid-cols-2">
@@ -167,6 +222,8 @@ export default function RegisterPage() {
                   label="Full Name"
                   placeholder="Rahul Kumar"
                   icon={UserRound}
+                  value={form.name}
+                  onChange={(value) => updateField('name', value)}
                 />
 
                 <div>
@@ -175,11 +232,11 @@ export default function RegisterPage() {
                     Account Type
                   </label>
 
-                  <select className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm font-medium text-gray-700 outline-none transition focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50">
+                  <select value={form.role} onChange={(event) => updateField('role', event.target.value)} className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm font-medium text-gray-700 outline-none transition focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50">
                     <option value="patient">Patient / Family</option>
                     <option value="donor">Blood Donor</option>
                     <option value="hospital">Hospital</option>
-                    <option value="blood-bank">Blood Bank</option>
+                    <option value="blood_bank">Blood Bank</option>
                   </select>
 
                 </div>
@@ -191,6 +248,8 @@ export default function RegisterPage() {
                 label="Email Address"
                 placeholder="you@example.com"
                 type="email"
+                value={form.email}
+                onChange={(value) => updateField('email', value)}
               />
 
               {/* Phone */}
@@ -199,6 +258,8 @@ export default function RegisterPage() {
                 placeholder="+91 98765 43210"
                 type="tel"
                 icon={Phone}
+                value={form.phone}
+                onChange={(value) => updateField('phone', value)}
               />
 
               {/* Blood + City */}
@@ -214,7 +275,7 @@ export default function RegisterPage() {
 
                     <Droplets className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-red-500" />
 
-                    <select className="w-full appearance-none rounded-2xl border border-gray-200 bg-gray-50 py-3.5 pl-11 pr-4 text-sm font-bold text-gray-700 outline-none transition focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50">
+                    <select value={form.bloodGroup} onChange={(event) => updateField('bloodGroup', event.target.value)} className="w-full appearance-none rounded-2xl border border-gray-200 bg-gray-50 py-3.5 pl-11 pr-4 text-sm font-bold text-gray-700 outline-none transition focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50">
                       <option value="">Select blood group</option>
                       <option>A+</option>
                       <option>A-</option>
@@ -234,6 +295,8 @@ export default function RegisterPage() {
                   label="City"
                   placeholder="Sonipat"
                   icon={MapPin}
+                  value={form.city}
+                  onChange={(value) => updateField('city', value)}
                 />
 
               </div>
@@ -244,6 +307,8 @@ export default function RegisterPage() {
                 placeholder="Create a strong password"
                 type="password"
                 icon={LockKeyhole}
+                value={form.password}
+                onChange={(value) => updateField('password', value)}
               />
 
               {/* Terms */}
@@ -251,6 +316,8 @@ export default function RegisterPage() {
 
                 <input
                   type="checkbox"
+                  checked={agreed}
+                  onChange={(event) => setAgreed(event.target.checked)}
                   className="mt-0.5 h-4 w-4 accent-red-600"
                 />
 
@@ -264,13 +331,16 @@ export default function RegisterPage() {
 
               {/* Submit */}
               <button
-                type="button"
+                type="submit"
+                disabled={isSubmitting}
                 className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-red-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-red-100 transition hover:-translate-y-0.5 hover:bg-red-700"
               >
-                Create LifeLink Account
+                {isSubmitting ? 'Creating account...' : 'Create LifeLink Account'}
 
                 <ChevronRight className="h-4 w-4 transition group-hover:translate-x-1" />
               </button>
+
+              {error && <p className="text-center text-sm font-medium text-red-600">{error}</p>}
 
             </form>
 
@@ -315,11 +385,15 @@ function FormField({
   placeholder,
   type = 'text',
   icon: Icon,
+  value,
+  onChange,
 }: {
   label: string;
   placeholder: string;
   type?: string;
   icon?: typeof UserRound;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <div>
@@ -337,6 +411,8 @@ function FormField({
         <input
           type={type}
           placeholder={placeholder}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
           className={`w-full rounded-2xl border border-gray-200 bg-gray-50 py-3.5 text-sm font-medium text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50 ${
             Icon ? 'pl-11 pr-4' : 'px-4'
           }`}

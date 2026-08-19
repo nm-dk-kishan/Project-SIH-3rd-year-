@@ -31,6 +31,20 @@ html, body, #root {
   min-width: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+[id] {
+  scroll-margin-top: 76px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   min-height: 100vh;
   background: linear-gradient(135deg, #fff5f5 0%, #f4f8ff 100%);
